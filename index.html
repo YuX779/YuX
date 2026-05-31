@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加拿大之虫@JNDNMSL--JND28预测</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto}
+body{background:linear-gradient(180deg,#eaf4ff,#f8fbff);display:flex;justify-content:center;padding:20px}
+.container{width:100%;max-width:560px}
+.card{background:#fff;border-radius:22px;box-shadow:0 10px 25px rgba(30,90,150,.08);padding:22px;margin-bottom:18px}
+.main-title{font-size:26px;font-weight:700;color:#0f4c81;margin-bottom:6px}
+.sub-title{font-size:14px;color:#3d6d99;display:flex;align-items:center;gap:8px}
+.sub-title i{color:#2AABEE}
+.predict-title{font-size:16px;color:#3a6b96;margin-bottom:12px}
+.kill{font-size:22px;font-weight:700;color:#0f4c81;margin-bottom:6px}
+.combo{font-size:16px;color:#4a7cab;margin-bottom:6px}
+.recommend{font-size:18px;font-weight:700;color:#d64545;margin-top:8px}
+.sum-recommend{font-size:18px;font-weight:700;color:#0f8a4b;margin-top:8px;line-height:1.4}
+.refresh-btn{margin-top:15px;padding:10px 18px;border:none;border-radius:10px;background:#2AABEE;color:#fff;font-weight:600;cursor:pointer;width:100%}
+.refresh-btn:hover{background:#1e95d1}
+.history-table{width:100%;border-collapse:collapse;text-align:center;font-size:14px}
+.history-table th{background:#d6ecff;padding:10px;color:#0f4c81}
+.history-table td{padding:8px;border-bottom:1px solid #e6f2ff}
+.correct{color:#0f8a4b;font-weight:600}
+.wrong{color:#d64545;font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<div class="main-title">加拿大之虫@JNDNMSL--JND28预测</div>
+<div class="sub-title">
+<i class="fab fa-telegram-plane"></i>随机算法@JNDCNMD｜稳定版
+</div>
+</div>
+
+<div class="card">
+<div class="predict-title" id="nextPeriod">下期预测</div>
+<div class="kill" id="killValue">杀组：--</div>
+<div class="combo" id="comboValue">当前算法：--</div>
+<div class="recommend" id="recommendValue">推荐组合：--</div>
+<!-- 推荐和值 新增在这里 -->
+<div class="sum-recommend" id="sumRecommendValue">🔥推荐和值：--</div>
+<button class="refresh-btn" onclick="init()">🔄 手动刷新</button>
+</div>
+
+<div class="card">
+<div style="color:#3a6b96;margin-bottom:10px;">最近40期历史验证</div>
+<table class="history-table">
+<thead>
+<tr>
+<th>期号</th>
+<th>和值</th>
+<th>杀组</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody id="historyBody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+const API_LIST = [
+    "https://super.pc28998.com/history/JND28?limit=50&t=",
+    "https://api.boot007.com/lottery/JND28?limit=50"
+];
+
+let historyData = [];
+
+function parseNumbers(str) {
+    return str.split(",").map(n => parseInt(n) || 0);
+}
+
+function getCombo(sum) {
+    if (sum < 0 || sum > 27) sum = 0;
+    return (sum <= 13 ? "小" : "大") + (sum % 2 === 0 ? "双" : "单");
+}
+
+function getKillByShape(shape) {
+    const map = {
+        "小单": "杀大单",
+        "小双": "杀大单",
+        "大单": "杀小双",
+        "大双": "杀小单"
+    };
+    return map[shape] || "杀大单";
+}
+
+// 1. 虫虫算法
+function computeMainAlgorithm(data, index) {
+    const cur = data[index];
+    const back10 = data[index + 10];
+    if (!cur || !back10) return null;
+    const a = cur.nums[0], b = cur.nums[1], c = cur.nums[2];
+    const S = a + b + c;
+    if (S === 0) return "杀大单";
+    let T = (a + c) * b + back10.nums[1];
+    let R = T + Math.floor(T / S);
+    while (R > 27) R -= 28;
+    if (R < 0) R = 0;
+    return getKillByShape(getCombo(R));
+}
+
+// 2. 虫虫算法2
+function computeTrendAlgorithm(data, index) {
+    const cur = getCombo(data[index]?.sum || 0);
+    const prev = getCombo(data[index + 1]?.sum || 0);
+    if (cur === prev) return "杀" + cur;
+    return computeMainAlgorithm(data, index);
+}
+
+// 3. 3Y
+function computePatternAlgorithm(data, index) {
+    const prev = getCombo(data[index + 1]?.sum || 0);
+    return prev ? "杀" + prev : null;
+}
+
+// 4. 5Y
+function compute5YAlgorithm(data, index) {
+    const cur = data[index];
+    if (!cur) return null;
+    const a = cur.nums[0], b = cur.nums[1], c = cur.nums[2];
+    const S = a + b + c;
+    const valB = (b % 5 + 1);
+    const valS = (S % 5 + 1);
+    const base = (valB * valS) % 10;
+    let R = base * 3;
+    if (R < 0) R = 0;
+    if (R > 27) R = 27;
+    return getKillByShape(getCombo(R));
+}
+
+// ==================== 🔥 推荐拿捏算法 ====================
+function getRecommendSum(killShape) {
+    const kill = killShape.replace("杀", "");
+    let sums = [];
+
+    if (kill === "小单") sums = [6,8,10,12,14,16,18,20];
+    if (kill === "小双") sums = [7,9,11,13,15,17,19,21];
+    if (kill === "大单") sums = [6,8,10,12,14,16,18];
+    if (kill === "大双") sums = [7,9,11,13,15,17];
+
+    const recent = historyData.slice(0,10).map(x=>x.sum);
+    sums = sums.filter(s=>Math.abs(s-recent[0])>2);
+    return sums.slice(0,6).join("、");
+}
+
+// 智能评分择优
+function getBestAlgorithm() {
+    const algos = [
+        { name: "虫虫算法", fn: computeMainAlgorithm },
+        { name: "虫虫算法2", fn: computeTrendAlgorithm },
+        { name: "3Y", fn: computePatternAlgorithm },
+        { name: "5Y", fn: compute5YAlgorithm }
+    ];
+
+    algos.forEach(algo => {
+        let hit = 0, total = 0;
+        for (let i = 0; i < 35; i++) {
+            const kill = algo.fn(historyData, i + 1);
+            if (!kill) continue;
+            const actual = getCombo(historyData[i].sum);
+            if (actual !== kill.replace("杀", "")) hit++;
+            total++;
+        }
+        algo.score = total ? hit / total : 0;
+    });
+    return algos.sort((a, b) => b.score - a.score)[0];
+}
+
+// 推荐组合
+function generateRecommend(kill) {
+    const all = ["小单", "小双", "大单", "大双"];
+    const killed = kill.replace("杀", "");
+    return all.filter(x => x !== killed).slice(0, 2);
+}
+
+// 渲染
+function render() {
+    const best = getBestAlgorithm();
+    const tbody = document.getElementById("historyBody");
+    tbody.innerHTML = "";
+
+    for (let i = 0; i < 40; i++) {
+        const kill = best.fn(historyData, i + 1);
+        if (!kill) continue;
+        const actual = getCombo(historyData[i].sum);
+        const wrong = actual === kill.replace("杀", "");
+
+        tbody.innerHTML += `
+        <tr>
+            <td>${historyData[i].period}</td>
+            <td>${historyData[i].sum}</td>
+            <td>${kill}</td>
+            <td class="${wrong ? "wrong" : "correct"}">
+                ${wrong ? "❌ 错" : "✅ 对"}
+            </td>
+        </tr>`;
+    }
+
+    const nextKill = best.fn(historyData, 0);
+    const rec = generateRecommend(nextKill);
+    const recSum = getRecommendSum(nextKill);
+
+    document.getElementById("killValue").innerText = "杀组：" + nextKill;
+    document.getElementById("comboValue").innerText = "最优算法：" + best.name + "  命中率：" + (best.score * 100).toFixed(1) + "%";
+    document.getElementById("recommendValue").innerText = "推荐组合：" + rec[0] + " + " + rec[1];
+    document.getElementById("sumRecommendValue").innerText = "🔥推荐和值：" + recSum;
+    document.getElementById("nextPeriod").innerText = "下期(" + (historyData[0]?.period + 1 || "加载中") + ")预测";
+}
+
+// 双API
+async function fetchData() {
+    for (const url of API_LIST) {
+        try {
+            const res = await fetch(url + Date.now());
+            const json = await res.json();
+            return json.data || json;
+        } catch (e) {}
+    }
+    return [];
+}
+
+async function init() {
+    const raw = await fetchData();
+    historyData = raw.map(item => {
+        const nums = parseNumbers(item.opencode || "0,0,0");
+        return {
+            period: Number(item.expect || 0),
+            nums: nums,
+            sum: nums[0] + nums[1] + nums[2]
+        };
+    }).filter(x => x.period).sort((a, b) => b.period - a.period);
+    if (historyData.length) render();
+}
+
+window.onload = () => {
+    init();
+    setInterval(init, 25000);
+};
+</script>
+</body>
+</html>
